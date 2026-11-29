@@ -1,0 +1,311 @@
+# ui/interface.kv
+#
+# Layout das telas estilo Quiz. As classes Tela* são definidas em
+# ui/screens.py e devem ser importadas antes de carregar este arquivo.
+
+EditorScreenManager:
+    TelaInicio:
+    TelaFrequencia:
+    TelaEfeitos:
+    TelaUpload:
+    TelaProgresso:
+    TelaResultado:
+
+<TelaInicio>:
+    orientation: 'vertical'
+    padding: 24
+    spacing: 14
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: 54
+        Label:
+            text: 'Beat Editor'
+            font_size: '30sp'
+            bold: True
+        Label:
+            text: 'Edição Automática de Vídeo'
+            font_size: '15sp'
+    Label:
+        text: 'Estilo do Edit'
+        font_size: '22sp'
+        bold: True
+        size_hint_y: None
+        height: 40
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        size_hint_y: None
+        height: 58
+        Button:
+            text: 'Dinâmico'
+            on_release: root.selecionar_estilo('dinâmico')
+        Button:
+            text: 'Lofi'
+            on_release: root.selecionar_estilo('lofi')
+        Button:
+            text: 'Agressivo'
+            on_release: root.selecionar_estilo('agressivo')
+    Label:
+        text: 'Estilo: ' + root.estilo
+        font_size: '18sp'
+        color: (0.15, 0.55, 0.95, 1)
+        size_hint_y: None
+        height: 40
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        Button:
+            text: 'Voltar'
+            size_hint_x: None
+            width: 140
+            on_release: root.voltar()
+        Button:
+            text: 'Avançar'
+            size_hint_x: None
+            width: 140
+            on_release: root.avancar()
+
+<TelaFrequencia>:
+    orientation: 'vertical'
+    padding: 24
+    spacing: 14
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: 54
+        Label:
+            text: 'Beat Editor'
+            font_size: '30sp'
+            bold: True
+        Label:
+            text: 'Frequência de Corte'
+            font_size: '15sp'
+    Label:
+        text: 'Onde os cortes de vídeo vão acontecer?'
+        font_size: '22sp'
+        bold: True
+        size_hint_y: None
+        height: 40
+    BoxLayout:
+        orientation: 'vertical'
+        spacing: 14
+        size_hint_y: None
+        height: 180
+        Button:
+            text: 'A cada batida'
+            on_release: root.selecionar('a cada batida')
+        Button:
+            text: 'A cada 2 batidas'
+            on_release: root.selecionar('a cada 2 batidas')
+        Button:
+            text: 'Nos drops'
+            on_release: root.selecionar('nos drops')
+    Label:
+        text: 'Frequência: ' + root.frequencia
+        font_size: '18sp'
+        color: (0.15, 0.55, 0.95, 1)
+        size_hint_y: None
+        height: 40
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        Button:
+            text: 'Voltar'
+            size_hint_x: None
+            width: 140
+            on_release: root.voltar()
+        Button:
+            text: 'Avançar'
+            size_hint_x: None
+            width: 140
+            on_release: root.avancar()
+
+<TelaEfeitos>:
+    orientation: 'vertical'
+    padding: 24
+    spacing: 14
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: 54
+        Label:
+            text: 'Beat Editor'
+            font_size: '30sp'
+            bold: True
+        Label:
+            text: 'Efeitos e Duração'
+            font_size: '15sp'
+    Label:
+        text: 'Efeitos visuais'
+        font_size: '20sp'
+        bold: True
+        size_hint_y: None
+        height: 40
+    BoxLayout:
+        orientation: 'vertical'
+        spacing: 10
+        size_hint_y: None
+        height: 150
+        CheckBox:
+            text: 'Flash branco'
+            active: root.flash
+            on_active: root.flash = self.active
+        CheckBox:
+            text: 'Zoom'
+            active: root.zoom
+            on_active: root.zoom = self.active
+        CheckBox:
+            text: 'Transições'
+            active: root.transicao
+            on_active: root.transicao = self.active
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        size_hint_y: None
+        height: 50
+        Label:
+            text: 'Duração final'
+            font_size: '18sp'
+            size_hint_x: None
+            width: 180
+        Spinner:
+            text: root.duracao_texto
+            values: root.DURANTE_OPCOES
+            on_text: root.duracao_texto = self.text
+            size_hint_x: None
+            width: 180
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        Button:
+            text: 'Voltar'
+            size_hint_x: None
+            width: 140
+            on_release: root.voltar()
+        Button:
+            text: 'Avançar'
+            size_hint_x: None
+            width: 140
+            on_release: root.avancar()
+
+<TelaUpload>:
+    orientation: 'vertical'
+    padding: 12
+    spacing: 10
+    BoxLayout:
+        orientation: 'horizontal'
+        size_hint_y: None
+        height: 50
+        Label:
+            text: 'Beat Editor'
+            font_size: '24sp'
+            bold: True
+        Label:
+            text: 'Upload'
+            font_size: '15sp'
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 10
+        size_hint_y: None
+        height: 48
+        Button:
+            text: 'Áudio'
+            size_hint_x: None
+            width: 140
+            on_release: root.selecionar_audio()
+        Button:
+            text: 'Vídeos/Fotos'
+            size_hint_x: None
+            width: 160
+            on_release: root.selecionar_midias()
+    Label:
+        text: root.resumo
+        font_size: '14sp'
+        size_hint_y: None
+        height: 34
+    Label:
+        text: 'Pasta de origem (próxima seleção):'
+        font_size: '13sp'
+        size_hint_y: None
+        height: 26
+    FileChooserListView:
+        path: root.path
+        filters: root.filters
+        on_selection: root.on_selecao(self.selection)
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 10
+        size_hint_y: None
+        height: 48
+        Button:
+            text: 'Voltar'
+            size_hint_x: None
+            width: 140
+            on_release: root.voltar()
+        Button:
+            text: 'Avançar'
+            size_hint_x: None
+            width: 140
+            on_release: root.avancar()
+
+<TelaProgresso>:
+    orientation: 'vertical'
+    padding: 24
+    spacing: 18
+    Label:
+        text: 'Renderizando'
+        font_size: '22sp'
+        bold: True
+        size_hint_y: None
+        height: 40
+    ProgressBar:
+        value: root.progresso
+        max: 1.0
+    Label:
+        text: root.status
+        font_size: '15sp'
+        size_hint_y: None
+        height: 36
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        Button:
+            text: 'Voltar'
+            size_hint_x: None
+            width: 140
+            on_release: root.voltar()
+
+<TelaResultado>:
+    orientation: 'vertical'
+    padding: 24
+    spacing: 18
+    Label:
+        text: 'Vídeo exportado'
+        font_size: '22sp'
+        bold: True
+        size_hint_y: None
+        height: 40
+    Label:
+        text: root.resumo
+        font_size: '15sp'
+        size_hint_y: None
+        height: 40
+    Label:
+        text: root.caminho
+        font_size: '12sp'
+        size_hint_y: None
+        height: 90
+    BoxLayout:
+        orientation: 'horizontal'
+        spacing: 14
+        Button:
+            text: 'Abrir pasta'
+            size_hint_x: None
+            width: 170
+            on_release: root.abrir_pasta()
+        Button:
+            text: 'Nova edição'
+            size_hint_x: None
+            width: 170
+            on_release: root.nova_edicao()

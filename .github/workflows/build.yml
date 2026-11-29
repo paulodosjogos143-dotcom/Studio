@@ -1,0 +1,182 @@
+# .github/workflows/build.yml
+#
+# CI/CD do Beat Editor (app de Edição Automática de Vídeo com Detecção de
+# Batidas estilo Quiz). O app vive no diretório `beat-editor/`.
+#
+# O pipeline:
+#   1. build-windows  - compila o .exe com PyInstaller (windows-latest).
+#   2. build-android  - compila o .apk com Buildozer/python-for-android (ubuntu-latest).
+#   3. release        - publica uma Release com o .exe e o .apk quando um
+#                       tag `v*` é criada.
+#
+# Acionamento:
+#   - push para `main`  -> build dos dois instaladores.
+#   - tag `v*`          -> build + Release publicada.
+#   - workflow_dispatch -> build manual pelo painel do GitHub.
+#
+# Assinatura do APK (opcional): adicione os secrets abaixo no repositório
+# para que o build Android também produza um APK release assinado:
+#   ANDROID_KEYSTORE_BASE64    - keystore em base64
+#   ANDROID_KEYSTORE_PASSWD    - senha do keystore
+#   ANDROID_KEYALIAS           - alias da chave
+#   ANDROID_KEYALIAS_PASSWD    - senha do alias
+
+name: Build — Windows (.exe) e Android (.apk)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Cancela builds antigas do mesmo push/tag
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1) Build Windows (.exe) — PyInstaller
+  # ---------------------------------------------------------------------------
+  build-windows:
+    name: Compilar Windows (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r beat-editor/requirements.txt
+
+      - name: Compilar com PyInstaller
+        working-directory: beat-editor
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed \
+            --name BeatEditor \
+            --distpath dist \
+            --workpath build \
+            main.py
+
+      - name: Subir artifact (.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeatEditor-Windows
+          path: beat-editor/dist/BeatEditor.exe
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # 2) Build Android (.apk) — Buildozer / python-for-android
+  # ---------------------------------------------------------------------------
+  build-android:
+    name: Compilar Android (.apk)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Usados apenas na etapa de APK release assinado (opcional)
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWD: ${{ secrets.ANDROID_KEYSTORE_PASSWD }}
+      ANDROID_KEYALIAS: ${{ secrets.ANDROID_KEYALIAS }}
+      ANDROID_KEYALIAS_PASSWD: ${{ secrets.ANDROID_KEYALIAS_PASSWD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git default-jdk unzip wget python3-pip
+
+      - name: Instalar Buildozer
+        run: python -m pip install --upgrade buildozer
+
+      - name: Cache do Buildozer (SDK/NDK/dists)
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('beat-editor/buildozer.spec') }}
+          restore-keys: buildozer-${{ runner.os }}-
+
+      - name: Baixar SDK/NDK Android (aceita licenças)
+        working-directory: beat-editor
+        run: yes | buildozer -v android sdk update
+
+      - name: Compilar APK de debug
+        working-directory: beat-editor
+        run: buildozer -v android debug
+
+      - name: Compilar APK release assinado (se credenciais informadas)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        working-directory: beat-editor
+        env:
+          P4A_RELEASE_KEYSTORE: ${{ github.workspace }}/.keystore/beateditor.keystore
+          P4A_RELEASE_KEYSTORE_PASSWD: ${{ secrets.ANDROID_KEYSTORE_PASSWD }}
+          P4A_RELEASE_KEYALIAS: ${{ secrets.ANDROID_KEYALIAS }}
+          P4A_RELEASE_KEYALIAS_PASSWD: ${{ secrets.ANDROID_KEYALIAS_PASSWD }}
+        run: |
+          mkdir -p "${{ github.workspace }}/.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/.keystore/beateditor.keystore"
+          export P4A_RELEASE_KEYSTORE="${{ github.workspace }}/.keystore/beateditor.keystore"
+          export P4A_RELEASE_KEYSTORE_PASSWD="${P4A_RELEASE_KEYSTORE_PASSWD}"
+          export P4A_RELEASE_KEYALIAS="${P4A_RELEASE_KEYALIAS}"
+          export P4A_RELEASE_KEYALIAS_PASSWD="${P4A_RELEASE_KEYALIAS_PASSWD}"
+          buildozer -v android release
+
+      - name: Subir artifact (.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeatEditor-Android
+          path: |
+            beat-editor/bin/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # 3) Publicar Release (tag v*) com o .exe e o .apk
+  # ---------------------------------------------------------------------------
+  release:
+    name: Publicar Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Baixar artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Preparar arquivos da release
+        run: |
+          mkdir -p release
+          find artifacts -name '*.exe' -exec cp {} release/ \;
+          find artifacts -name '*.apk' -exec cp {} release/ \;
+          ls -la release
+
+      - name: Criar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Beat Editor ${{ github.ref_name }}
+          files: release/*
+          generate_release_notes: true

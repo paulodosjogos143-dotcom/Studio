@@ -20,3 +20,15 @@ roxbox_*.log
 .idea/
 *.swp
 .DS_Store
+
+# Beat Editor (Python)
+__pycache__/
+*.py[cod]
+.venv/
+beat-editor/.buildozer/
+beat-editor/bin/
+*.apk
+*.keystore
+# artifacts/installers gerados localmente
+beat-editor/build/
+beat-editor/dist/

@@ -102,3 +102,15 @@ packaging/    build scripts + one-click installer
 ./dist/ROXBOX_Player --mobile     # touch controls
 ./dist/ROXBOX_Player path/to/map.roxmap   # load a saved world
 ```
+
+---
+
+## Beat Editor (app Python, CI/CD .exe + .apk)
+
+O repositório também abriga um projeto separado: **Beat Editor**, aplicativo
+Python (Kivy) de *Edição Automática de Vídeo com Detecção de Batidas estilo
+Quiz*, com pipeline de GitHub Actions que compila o `.exe` (Windows) e o
+`.apk` (Android) automaticamente.
+
+- Código e guia completo: [`beat-editor/README.md`](beat-editor/README.md)
+- Pipeline de build: [`.github/workflows/build.yml`](.github/workflows/build.yml)
